@@ -1,19 +1,40 @@
-from django.shortcuts import render
-
-
-# Create your views here.
-
 from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+import json
+
+from .models import Employee
 from .tasks import send_welcome_email
 
 
+@require_POST
 def register_user(request):
+    try:
+        data = json.loads(request.body)
 
-    email = "sandeep@example.com"
+        name = data.get("name")
+        email = data.get("email")
 
-    task = send_welcome_email.delay(email)
+        if not name or not email:
+            return JsonResponse(
+                {"error": "Name and email are required"},
+                status=400
+            )
 
-    return JsonResponse({
-        "message": "User registered successfully",
-        "task_id": task.id
-    })
+        employee = Employee.objects.create(
+            name=name,
+            email=email
+        )
+
+        task = send_welcome_email.delay(email)
+
+        return JsonResponse({
+            "message": "User registered successfully",
+            "employee_id": employee.id,
+            "task_id": task.id
+        }, status=201)
+
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+
+    except Exception as e:
+        return JsonResponse({"error": str(e)}, status=400)
