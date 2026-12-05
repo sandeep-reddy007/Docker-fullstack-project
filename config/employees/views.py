@@ -4,8 +4,10 @@ import json
 
 from .models import Employee
 from .tasks import send_welcome_email
+from django.views.decorators.csrf import csrf_exempt
 
 
+@csrf_exempt
 @require_POST
 def register_user(request):
     try:
